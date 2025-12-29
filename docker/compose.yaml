@@ -1,0 +1,48 @@
+# =============================================================================
+# Docker Compose for Apache Kafka (GraalVM Native Image)
+# =============================================================================
+#
+# From the course:
+# "Fun fact, there's actually a Docker image. This is the Docker image for
+# Kafka that has been compiled as a GraalVM native image. Remember, Kafka is
+# written in the JVM - it's a Scala code base. They compiled the whole thing
+# into a GraalVM native image, and they put that into a Docker image.
+# So now, you can start one of the most venerable tried-and-true messaging
+# brokers in, like, sub-second response times."
+#
+# Usage:
+#   cd docker
+#   docker compose up
+#
+# The broker will start almost instantly thanks to GraalVM native compilation.
+# =============================================================================
+
+services:
+  kafka:
+    image: apache/kafka-native:latest
+    container_name: kafka-native
+    ports:
+      # Kafka broker port - clients connect here
+      - "9092:9092"
+    environment:
+      # Kafka broker configuration
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_NUM_PARTITIONS: 1
+      # Auto-create topics when producer/consumer first connects
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-broker-api-versions.sh --bootstrap-server localhost:9092"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
